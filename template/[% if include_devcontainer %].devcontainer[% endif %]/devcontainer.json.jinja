@@ -1,0 +1,25 @@
+{
+  "name": "[[ project_name ]]",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}[% if include_python %],
+    "ghcr.io/va-h/devcontainers-features/uv:1": {}[% endif %][% if include_frontend %],
+    "ghcr.io/devcontainers/features/node:1": { "version": "[[ node_version ]]", "pnpmVersion": "11" }[% endif %][% if include_backend %],
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}[% endif %]
+  },
+  "postCreateCommand": "make setup",
+  "forwardPorts": [ [% if include_backend %]8000[% endif %][% if include_backend and include_frontend %], [% endif %][% if include_frontend %]5173[% endif %]],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "editorconfig.editorconfig",
+        "github.vscode-github-actions",
+        "anthropic.claude-code"[% if include_python %],
+        "ms-python.python",
+        "charliermarsh.ruff"[% endif %][% if include_frontend %],
+        "biomejs.biome",
+        "vitest.explorer"[% endif %]
+      ]
+    }
+  }
+}

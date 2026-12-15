@@ -1,0 +1,57 @@
+# AGENTS.md - [[ project_name ]]
+
+Instructions for AI coding agents (Claude Code, GitHub Copilot, Codex, Cursor, ...).
+This file is the single source of truth; `CLAUDE.md` only imports it. Keep it short and current -
+update it in the same PR when a command or convention changes.
+
+## Project
+
+[[ description ]]
+
+Layout:
+[% if include_frontend %]- `apps/frontend/` - React + Vite + TypeScript web app (pnpm, Biome, Vitest, Playwright). See `apps/frontend/AGENTS.md`.
+[% endif %][% if include_backend %]- `apps/backend/` - Python FastAPI service (uv, Ruff, mypy, pytest). See `apps/backend/AGENTS.md`.
+[% endif %][% if include_scripts %]- `scripts/` - standalone Python scripts with inline dependencies (PEP 723), run with `uv run`. See `scripts/AGENTS.md`.
+[% endif %]- `docs/` - documentation site (Zensical), published to GitHub Pages. Architecture decisions in `docs/adr/`, feature specs in `docs/specs/`.
+- `.github/` - CI/CD workflows, issue forms, Dependabot, repo bootstrap script.
+- `.claude/` - shared Claude Code settings, skills and subagents (skills are also read by Copilot).
+
+## Commands
+
+Always use the Makefile targets - CI runs exactly the same ones.
+
+| Task | Command |
+| --- | --- |
+| Install everything | `make setup` |
+| Lint / format | `make lint` / `make format` |
+| Type-check | `make typecheck` |
+| Unit tests | `make test` |
+| Everything CI checks | `make check` |
+[% if include_frontend %]| Browser e2e tests | `make e2e` |
+[% endif %][% if use_llm %]| LLM evals (real API calls, costs tokens) | `make eval` |
+[% endif %]| Run locally | `make dev` |
+| Docs preview | `make docs` |
+
+## Workflow
+
+1. Work on a branch, never directly on `main` (`main` is protected; changes land via pull request).
+2. For non-trivial features, write or update a spec in `docs/specs/` first (use the `new-feature` skill).
+3. Write or update tests **before** the implementation; show the failing test, then make it pass.
+4. Run `make check` before declaring work done. Judge success by exit codes, not by reading output.
+5. Coverage must not drop. Do not delete or weaken tests to make them pass.
+6. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` ...) - release-please builds the changelog from them.
+7. Significant design decisions get an ADR in `docs/adr/` (use the `adr` skill).
+
+## Conventions
+
+- Small, focused changes; one concern per PR. Match the style of surrounding code.
+- Configuration comes from environment variables (see `.env.example`), validated at startup. No hard-coded secrets, URLs or model ids in code.
+[% if use_llm %]- Prompts are versioned files under `prompts/`, not inline strings. Any prompt or model change must be accompanied by an eval run (`make eval`) and the result noted in the PR.
+- LLM calls go through the provider abstraction (`LLMClient`), so tests use a fake client and never hit the network.
+[% endif %]- Add dependencies with the package manager (`uv add`, `pnpm add`), never by editing lockfiles.
+
+## Boundaries
+
+- **Always:** run `make check` before finishing; keep docs and this file in sync with behavior changes.
+- **Ask first:** adding a new dependency or service; changing CI workflows, branch rules or the public API; anything that costs money (eval runs, cloud resources).
+- **Never:** commit secrets or `.env` files; read `.env*` files; push to `main`; disable linters, type checks or tests to get green; force-push shared branches.

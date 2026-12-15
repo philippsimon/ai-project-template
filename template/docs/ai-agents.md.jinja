@@ -1,0 +1,30 @@
+# Working with AI agents
+
+This repository is set up so that AI coding agents can work in it productively and safely.
+
+| File | Purpose | Read by |
+| --- | --- | --- |
+| `AGENTS.md` (root + per app) | Project rules, commands, boundaries - **single source of truth** | Claude Code, Copilot, Codex, Cursor, ... |
+| `CLAUDE.md` | Imports `AGENTS.md` (`@AGENTS.md`) | Claude Code |
+| `.claude/settings.json` | Shared permissions (allowed commands, denied secret files) | Claude Code |
+| `.claude/skills/*/SKILL.md` | Reusable workflows: `new-feature`, `adr`[% if use_llm %], `prompt-change`[% endif %] | Claude Code, Copilot |
+| `.claude/agents/reviewer.md` | Read-only review subagent | Claude Code |
+[% if include_claude_action %]| `.github/workflows/claude.yml` | `@claude` in issues and PRs | Claude Code GitHub Action |
+[% endif %][% if include_copilot_setup %]| `.github/workflows/copilot-setup-steps.yml` | Toolchain for the Copilot coding agent | GitHub Copilot |
+[% endif %]
+## Principles
+
+1. **Same rules for humans and agents.** Agent changes go through branches, PRs, CI and review.
+2. **Spec and tests first.** Agents work best against explicit acceptance criteria (`docs/specs/`) and failing tests.
+3. **Deterministic tools over free-form edits.** Prefer `make` targets and scripts the agent can call.
+4. **Least privilege.** Agents may not read `.env` files; secrets live in GitHub Actions secrets.
+5. **Keep instructions short and current.** Update `AGENTS.md` in the same PR that changes a command or convention.
+[% if use_llm %]
+## LLM features in the product
+
+- Prompts are versioned files (`apps/backend/src/api/prompts/`) reviewed like code.
+- Model, effort and token limits are configuration (`LLM_*` env vars), not code.
+- Unit tests use a fake client; `make eval` runs a small eval set against the real model.
+  Every prompt/model change includes before/after eval results in the PR.
+- Refusals and provider errors are handled explicitly and surfaced as HTTP 502 by the API.
+[% endif %]

@@ -1,0 +1,81 @@
+[% if use_llm %]from types import SimpleNamespace
+from typing import Any
+
+[% endif %]import pytest
+
+from api.config import Settings
+from api.llm import ChatMessage, FakeLLMClient, build_llm_client
+
+
+@pytest.mark.asyncio
+async def test_fake_client_echoes_last_user_message() -> None:
+    client = FakeLLMClient()
+    reply = await client.complete(
+        system="s",
+        messages=[ChatMessage(role="user", content="a"), ChatMessage(role="user", content="b")],
+    )
+    assert reply == "echo: b"
+
+
+def test_build_fake_client() -> None:
+    assert isinstance(build_llm_client(Settings(llm_provider="fake")), FakeLLMClient)
+[% if use_llm %]
+
+def test_build_anthropic_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    from api.llm import AnthropicClient
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    assert isinstance(build_llm_client(Settings(llm_provider="anthropic")), AnthropicClient)
+
+
+class _StubMessages:
+    """Records the request and returns a canned response shaped like the SDK's."""
+
+    def __init__(self, stop_reason: str = "end_turn") -> None:
+        self.stop_reason = stop_reason
+        self.kwargs: dict[str, Any] = {}
+
+    async def create(self, **kwargs: Any) -> SimpleNamespace:
+        self.kwargs = kwargs
+        return SimpleNamespace(
+            stop_reason=self.stop_reason,
+            content=[SimpleNamespace(type="thinking"), SimpleNamespace(type="text", text="hi!")],
+        )
+
+
+def _client_with(stub: _StubMessages, **settings: Any) -> Any:
+    from api.llm import AnthropicClient
+
+    sdk = SimpleNamespace(beta=SimpleNamespace(messages=stub))
+    return AnthropicClient(Settings(**settings), client=sdk)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_anthropic_client_sends_config_and_returns_text() -> None:
+    stub = _StubMessages()
+    client = _client_with(stub, llm_model="test-model", llm_effort="low")
+
+    reply = await client.complete(
+        system="sys",
+        messages=[
+            ChatMessage(role="user", content="q"),
+            ChatMessage(role="assistant", content="a"),
+            ChatMessage(role="user", content="q2"),
+        ],
+    )
+
+    assert reply == "hi!"
+    assert stub.kwargs["model"] == "test-model"
+    assert stub.kwargs["output_config"] == {"effort": "low"}
+    assert stub.kwargs["fallbacks"] == "default"
+    assert [m["role"] for m in stub.kwargs["messages"]] == ["user", "assistant", "user"]
+
+
+@pytest.mark.asyncio
+async def test_anthropic_client_raises_on_refusal() -> None:
+    from api.llm import LLMError
+
+    client = _client_with(_StubMessages(stop_reason="refusal"))
+    with pytest.raises(LLMError):
+        await client.complete(system="s", messages=[ChatMessage(role="user", content="x")])
+[% endif %]

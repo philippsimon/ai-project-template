@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Create and configure the GitHub side of this project in one go:
+#   repository, settings, labels, GitHub Pages, security features, branch ruleset,
+#   and a GitHub Project (v2) with Priority/Size fields linked to the repository.
+#
+# Requirements: gh CLI logged in with the `project` scope:
+#   gh auth login -h github.com -s repo,workflow,project,read:org
+# Safe to re-run: every step checks or tolerates existing state.
+set -euo pipefail
+
+OWNER="${OWNER:-[[ github_owner ]]}"
+REPO="${REPO:-[[ project_slug ]]}"
+VISIBILITY="${VISIBILITY:-[[ visibility ]]}"
+DESCRIPTION="[[ description ]]"
+PROJECT_TITLE="${PROJECT_TITLE:-[[ project_name ]]}"
+FULL="$OWNER/$REPO"
+
+step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m    ! %s\033[0m\n' "$*"; }
+
+command -v gh >/dev/null || { echo "gh CLI not found: https://cli.github.com" >&2; exit 1; }
+gh auth status -h github.com >/dev/null 2>&1 || { echo "Run: gh auth login -h github.com -s repo,workflow,project" >&2; exit 1; }
+
+step "Repository $FULL"
+if gh repo view "$FULL" >/dev/null 2>&1; then
+  echo "    exists"
+else
+  git rev-parse --git-dir >/dev/null 2>&1 || git init -b main
+  if [ -z "$(git log --oneline -1 2>/dev/null)" ]; then
+    git add -A && git commit -m "chore: initial commit from ai-project-template"
+  fi
+  gh repo create "$FULL" "--$VISIBILITY" --description "$DESCRIPTION" --source . --remote origin --push
+fi
+
+step "Repository settings"
+gh repo edit "$FULL" \
+  --homepage "https://$OWNER.github.io/$REPO/" \
+  --enable-issues --enable-discussions --enable-wiki=false \
+  --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false \
+  --delete-branch-on-merge --enable-auto-merge \
+  --add-topic ai --add-topic template-generated || warn "some settings could not be applied"
+# Squash commits use the PR title (which must be a Conventional Commit) as the message.
+gh api -X PATCH "repos/$FULL" -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY >/dev/null || true
+
+step "Labels"
+while IFS='|' read -r name color desc; do
+  gh label create "$name" --repo "$FULL" --color "$color" --description "$desc" --force >/dev/null
+  echo "    $name"
+done <<'LABELS'
+bug|d73a4a|Something is not working
+enhancement|a2eeef|New feature or request
+task|c5def5|Chore, refactoring, docs or research
+documentation|0075ca|Docs only
+needs-triage|fbca04|Not yet prioritized
+ai-generated|8250df|Change written mainly by an AI agent
+prompt|f9d0c4|Prompt, model or eval change
+security|b60205|Security relevant
+dependencies|0366d6|Dependency update
+good first issue|7057ff|Good for newcomers
+LABELS
+
+step "GitHub Pages (built by the Docs workflow)"
+if gh api "repos/$FULL/pages" >/dev/null 2>&1; then
+  gh api -X PUT "repos/$FULL/pages" -f build_type=workflow >/dev/null && echo "    updated"
+else
+  gh api -X POST "repos/$FULL/pages" -f build_type=workflow >/dev/null && echo "    enabled" \
+    || warn "could not enable Pages (private repos need a paid plan)"
+fi
+
+step "Security features"
+gh api -X PUT "repos/$FULL/vulnerability-alerts" >/dev/null && echo "    Dependabot alerts" || warn "Dependabot alerts"
+gh api -X PUT "repos/$FULL/automated-security-fixes" >/dev/null && echo "    Dependabot security updates" || warn "Dependabot security updates"
+gh api -X PUT "repos/$FULL/private-vulnerability-reporting" >/dev/null && echo "    private vulnerability reporting" || warn "private vulnerability reporting"
+gh api -X PATCH "repos/$FULL" --input - >/dev/null <<'JSON' && echo "    secret scanning + push protection" || warn "secret scanning (needs public repo or GHAS)"
+{"security_and_analysis": {"secret_scanning": {"status": "enabled"}, "secret_scanning_push_protection": {"status": "enabled"}}}
+JSON
+
+step "Branch ruleset for main"
+if gh api "repos/$FULL/rulesets" --jq '.[].name' | grep -qx "main"; then
+  echo "    exists"
+else
+  gh api -X POST "repos/$FULL/rulesets" --input - >/dev/null <<'JSON' && echo "    created" || warn "could not create ruleset (private repos need a paid plan)"
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {"type": "required_linear_history"},
+    {"type": "pull_request", "parameters": {
+      "required_approving_review_count": 0,
+      "dismiss_stale_reviews_on_push": true,
+      "require_code_owner_review": false,
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": true,
+      "allowed_merge_methods": ["squash"]}},
+    {"type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": false,
+      "required_status_checks": [{"context": "CI OK"}]}}
+  ],
+  "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]
+}
+JSON
+fi
+
+step "GitHub Project"
+PROJECT_NUMBER="$(gh project list --owner "$OWNER" --format json --limit 200 \
+  --jq ".projects[] | select(.title == \"$PROJECT_TITLE\") | .number" | head -n1)"
+if [ -z "$PROJECT_NUMBER" ]; then
+  PROJECT_NUMBER="$(gh project create --owner "$OWNER" --title "$PROJECT_TITLE" --format json --jq .number)"
+  gh project field-create "$PROJECT_NUMBER" --owner "$OWNER" --name Priority \
+    --data-type SINGLE_SELECT --single-select-options "P0 - urgent,P1 - high,P2 - normal,P3 - low" >/dev/null
+  gh project field-create "$PROJECT_NUMBER" --owner "$OWNER" --name Size \
+    --data-type SINGLE_SELECT --single-select-options "XS,S,M,L,XL" >/dev/null
+  gh project field-create "$PROJECT_NUMBER" --owner "$OWNER" --name "Target date" --data-type DATE >/dev/null
+  echo "    created project #$PROJECT_NUMBER"
+else
+  echo "    exists: #$PROJECT_NUMBER"
+fi
+gh project link "$PROJECT_NUMBER" --owner "$OWNER" --repo "$FULL" >/dev/null 2>&1 || true
+PROJECT_URL="$(gh project view "$PROJECT_NUMBER" --owner "$OWNER" --format json --jq .url)"
+gh variable set PROJECT_URL --repo "$FULL" --body "$PROJECT_URL"
+echo "    $PROJECT_URL (saved as repo variable PROJECT_URL)"
+
+step "Done"
+cat <<EOF2
+
+Repository: https://github.com/$FULL
+Docs:       https://$OWNER.github.io/$REPO/  (after the first Docs workflow run)
+Project:    $PROJECT_URL
+
+Manual follow-ups (not available via API):
+  1. In the project, open Workflows and enable "Auto-add to project" (filter: is:issue,pr is:open),
+     "Item closed" -> Done and "Pull request merged" -> Done. Add Board and Roadmap views.
+     Or add secret ADD_TO_PROJECT_PAT so .github/workflows/add-to-project.yml does the auto-adding.[% if include_claude_action %]
+  2. Claude Code Action: run /install-github-app in Claude Code, or add secret ANTHROPIC_API_KEY.[% endif %]
+  3. Optional: secret RELEASE_PLEASE_TOKEN so release PRs trigger CI.
+EOF2

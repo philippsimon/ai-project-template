@@ -1,0 +1,14 @@
+# Architecture
+
+```mermaid
+flowchart LR
+[% if include_frontend %]    user([User]) --> fe[Web frontend<br/>React + Vite]
+[% endif %][% if include_frontend and include_backend %]    fe -->|/api| be[Backend API<br/>FastAPI]
+[% elif include_backend %]    client([Client]) --> be[Backend API<br/>FastAPI]
+[% endif %][% if include_backend and use_llm %]    be --> llm[(LLM provider<br/>[[ llm_model ]])]
+[% endif %][% if include_scripts %]    dev([Developer / cron]) --> scripts[Scripts<br/>uv run]
+[% endif %][% if include_scripts and use_llm %]    scripts --> llm[(LLM provider)]
+[% endif %]```
+
+Describe the main building blocks, their responsibilities and the most important data flows here.
+Keep it current - outdated architecture docs are worse than none. Record the *why* in [ADRs](adr/index.md).

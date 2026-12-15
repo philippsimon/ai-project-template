@@ -1,0 +1,18 @@
+# 0001. Record architecture decisions
+
+- Status: Accepted
+- Date: [[ '%Y-%m-%d' | strftime ]]
+
+## Context
+
+Decisions made in chat, meetings or by AI agents get lost; later contributors (human or AI) repeat
+discussions or unknowingly reverse decisions.
+
+## Decision
+
+We record significant decisions as short ADRs in `docs/adr/`, published with the docs site.
+
+## Consequences
+
+- New dependencies, services, providers/models and major patterns need an ADR in the same PR.
+- Agents are pointed to the ADRs via `AGENTS.md` and the `adr` skill.

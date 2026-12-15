@@ -1,0 +1,27 @@
+from pathlib import Path
+
+import pytest
+
+import summarize
+
+
+def test_build_prompt_contains_text_and_limit() -> None:
+    prompt = summarize.build_prompt("hello world", 10)
+    assert "hello world" in prompt
+    assert "10 words" in prompt
+
+
+def test_truncate_words() -> None:
+    assert summarize.truncate_words("a b c d", 2) == "a b ..."
+    assert summarize.truncate_words("a b", 5) == "a b"
+
+
+def test_main_missing_file_returns_2(tmp_path: Path) -> None:
+    assert summarize.main([str(tmp_path / "missing.txt")]) == 2
+
+
+def test_main_offline(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    file = tmp_path / "in.txt"
+    file.write_text("one two three")
+    assert summarize.main([str(file), "--max-words", "2"[% if use_llm %], "--offline"[% endif %]]) == 0
+    assert capsys.readouterr().out.strip() == "one two ..."

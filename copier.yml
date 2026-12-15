@@ -1,0 +1,162 @@
+# Copier configuration for the AI project template.
+# Docs: https://copier.readthedocs.io/
+#
+# Usage:
+#   uvx copier copy gh:philippsimon/ai-project-template my-project
+#   cd my-project && uvx copier update   # pull in later template improvements
+
+_min_copier_version: "9.4"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+
+# GitHub Actions uses ${{ }} everywhere, so the template uses [[ ]] / [% %] / [# #]
+# instead of Jinja's default delimiters. Files without the .jinja suffix are copied verbatim.
+_envops:
+  block_start_string: "[%"
+  block_end_string: "%]"
+  variable_start_string: "[["
+  variable_end_string: "]]"
+  comment_start_string: "[#"
+  comment_end_string: "#]"
+  keep_trailing_newline: true
+
+_message_after_copy: |
+  Project "[[ project_name ]]" created in [[ _copier_conf.dst_path ]].
+
+  Next steps:
+    cd [[ _copier_conf.dst_path ]]
+    make setup        # install toolchains, dependencies and git hooks, create lockfiles
+    make check        # lint, type-check and test everything
+    git add -A && git commit -m "chore: initial commit from ai-project-template"
+    .github/setup/bootstrap.sh   # create the GitHub repo, Pages, Project, labels and rulesets
+
+# ---------------------------------------------------------------------------
+# Questions
+# ---------------------------------------------------------------------------
+
+project_name:
+  type: str
+  help: Human-readable project name
+  placeholder: My AI Project
+  validator: "[% if not project_name.strip() %]Project name must not be empty[% endif %]"
+
+project_slug:
+  type: str
+  help: Repository / package slug (lowercase, dashes)
+  default: "[[ project_name.lower().strip().replace(' ', '-').replace('_', '-') ]]"
+  validator: >-
+    [% if not (project_slug | regex_search('^[a-z][a-z0-9-]*[a-z0-9]$')) %]
+    Use lowercase letters, digits and dashes; start with a letter.
+    [% endif %]
+
+description:
+  type: str
+  help: One-sentence description
+  default: An AI-assisted project
+
+github_owner:
+  type: str
+  help: GitHub user or organization that will own the repository
+  default: philippsimon
+
+author_name:
+  type: str
+  help: Author / copyright holder
+  default: Philipp Simon Schmidt
+
+project_types:
+  type: str
+  help: Which parts does the project need? (space to toggle)
+  multiselect: true
+  choices:
+    Web frontend (React + Vite + TypeScript): frontend
+    Backend API (Python + FastAPI): backend
+    Scripts / automation (Python, uv): scripts
+  default: [backend]
+
+llm_provider:
+  type: str
+  help: LLM provider wired into the backend / scripts
+  choices:
+    Anthropic Claude: anthropic
+    None (no LLM calls, keep the abstraction only): none
+  default: anthropic
+  when: "[[ 'backend' in project_types or 'scripts' in project_types ]]"
+
+llm_model:
+  type: str
+  help: Default model id
+  default: claude-opus-5-5
+  when: "[[ llm_provider == 'anthropic' and ('backend' in project_types or 'scripts' in project_types) ]]"
+
+python_version:
+  type: str
+  help: Python version
+  default: "3.13"
+  when: "[[ 'backend' in project_types or 'scripts' in project_types ]]"
+
+node_version:
+  type: str
+  help: Node.js major version
+  default: "24"
+  when: "[[ 'frontend' in project_types ]]"
+
+license:
+  type: str
+  help: License
+  choices:
+    - MIT
+    - Apache-2.0
+    - Proprietary
+  default: MIT
+
+visibility:
+  type: str
+  help: Repository visibility (GitHub Pages and some security features need public on free plans)
+  choices: [public, private]
+  default: public
+
+include_claude_action:
+  type: bool
+  help: Add the Claude Code GitHub Action (@claude in issues / PRs; needs ANTHROPIC_API_KEY secret)
+  default: true
+
+include_copilot_setup:
+  type: bool
+  help: Add copilot-setup-steps.yml for the GitHub Copilot coding agent
+  default: true
+
+include_devcontainer:
+  type: bool
+  help: Add a devcontainer (Codespaces / VS Code Dev Containers)
+  default: true
+
+# ---------------------------------------------------------------------------
+# Computed values (not asked, not stored in the answers file)
+# ---------------------------------------------------------------------------
+
+include_frontend:
+  type: bool
+  default: "[[ 'frontend' in project_types ]]"
+  when: false
+
+include_backend:
+  type: bool
+  default: "[[ 'backend' in project_types ]]"
+  when: false
+
+include_scripts:
+  type: bool
+  default: "[[ 'scripts' in project_types ]]"
+  when: false
+
+include_python:
+  type: bool
+  default: "[[ 'backend' in project_types or 'scripts' in project_types ]]"
+  when: false
+
+use_llm:
+  type: bool
+  default: "[[ llm_provider == 'anthropic' and ('backend' in project_types or 'scripts' in project_types) ]]"
+  when: false

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  hooks:
+    name: Git hooks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uvx prek run --all-files --show-diff-on-failure
+
+  render:
+    name: Render ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: full
+            data: -d 'project_types=["frontend","backend","scripts"]'
+            e2e: "1"
+          - name: backend
+            data: ""
+          - name: frontend
+            data: -d 'project_types=["frontend"]'
+            e2e: "1"
+          - name: scripts-no-llm
+            data: -d 'project_types=["scripts"]' -d llm_provider=none
+          - name: backend-minimal
+            data: >-
+              -d llm_provider=none -d visibility=private -d license=Apache-2.0
+              -d include_claude_action=false -d include_copilot_setup=false -d include_devcontainer=false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Render template and run the generated project's checks
+        env:
+          DATA: ${{ matrix.data }}
+          NAME: ${{ matrix.name }}
+          RUN_E2E: ${{ matrix.e2e || '0' }}
+        run: |
+          git config --global user.email "ci@example.com"
+          git config --global user.name "CI"
+          eval "tests/render.sh \"$NAME\" $DATA"
+
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [hooks, render]
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
+      - run: echo "All required jobs passed"

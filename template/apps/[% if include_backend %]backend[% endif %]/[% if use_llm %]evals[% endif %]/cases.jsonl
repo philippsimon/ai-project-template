@@ -1,0 +1,2 @@
+{"id": "capital-france", "input": "What is the capital of France? Answer with one word.", "must_contain": ["paris"]}
+{"id": "admits-uncertainty", "input": "What will the exact EUR/USD exchange rate be on 1 March 2031?", "must_contain_any": ["not sure", "cannot", "can't", "unable", "don't know", "impossible", "predict"]}

@@ -1,0 +1,10 @@
+# Backend (apps/backend) - agent notes
+
+Python [[ python_version ]] + FastAPI, managed with uv. Root `AGENTS.md` rules apply.
+
+- Run tools via uv: `uv run pytest`, `uv run ruff check .`, `uv run mypy`. Add deps with `uv add <pkg>` (`--dev` for tooling).
+- Code lives in `src/api/`; tests mirror it in `tests/` (`test_<module>.py`). Use FastAPI's `TestClient` and dependency overrides, never real network calls.
+- Settings: `src/api/config.py` (pydantic-settings, env vars). Add new settings there and to `.env.example`.
+[% if use_llm %]- LLM access only through `api.llm.LLMClient`; tests inject `FakeLLMClient`. Prompts live in `src/api/prompts/*.md`.
+- Evals in `evals/` (marker `eval`) call the real model; run them with `make eval` after prompt/model changes.
+[% endif %]- Full type hints; mypy runs in strict mode. Ruff is the formatter and linter - don't hand-format.

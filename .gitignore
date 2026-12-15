@@ -1,0 +1,5 @@
+.DS_Store
+/site/
+.venv/
+__pycache__/
+.claude/settings.local.json

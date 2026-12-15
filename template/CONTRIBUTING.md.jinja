@@ -1,0 +1,30 @@
+# Contributing to [[ project_name ]]
+
+## Getting started
+
+```bash
+make setup     # dependencies + git hooks
+make check     # lint, type-check, test
+make dev       # run locally
+```
+
+Using [mise](https://mise.jdx.dev)? `mise install` sets up the exact tool versions from `mise.toml`.
+Or open the repository in a devcontainer / GitHub Codespace - everything is preinstalled.
+
+## How we work
+
+- **Planning** happens in the GitHub Project linked to this repository. Every piece of work is an issue
+  (use the issue forms); new issues are added to the project automatically.
+- **Branches:** `feat/<issue>-short-name`, `fix/<issue>-short-name`. `main` is protected.
+- **Pull requests:** small and focused, linked to an issue (`Closes #123`), green CI required.
+  Squash-merge; the PR title becomes the commit message, so it must be a Conventional Commit.
+- **Releases:** release-please opens a release PR from the Conventional Commits on `main`;
+  merging it tags the release and updates `CHANGELOG.md`.
+- **Decisions:** record architecture decisions as ADRs in `docs/adr/`.
+- **Docs:** live in `docs/` and are published to GitHub Pages on every push to `main`.
+
+## Working with AI agents
+
+AI agents read [`AGENTS.md`](AGENTS.md). Treat agent output like any other contribution:
+it goes through a PR, CI and human review. Mention `@claude` in an issue or PR to get help
+from the Claude Code GitHub Action (if enabled), or assign an issue to the Copilot coding agent.

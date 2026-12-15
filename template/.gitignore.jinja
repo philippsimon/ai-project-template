@@ -1,0 +1,44 @@
+# Secrets - never commit real credentials (see .env.example)
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/mcp.json
+
+# Claude Code personal settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Docs build
+/site/
+
+# Logs / temp
+*.log
+tmp/
+[% if include_python %]
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+[% endif %][% if include_frontend %]
+# Node / frontend
+node_modules/
+apps/frontend/dist/
+apps/frontend/coverage/
+apps/frontend/playwright-report/
+apps/frontend/test-results/
+[% endif %]

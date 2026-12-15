@@ -1,0 +1,8 @@
+# Toolchain versions for local development (https://mise.jdx.dev).
+# `mise install` gives you exactly these versions; CI and the devcontainer use the same ones.
+# Using mise is optional - any matching uv/python/node/pnpm installation works.
+[tools][% if include_python %]
+python = "[[ python_version ]]"
+uv = "latest"[% endif %][% if include_frontend %]
+node = "[[ node_version ]]"
+pnpm = "11"[% endif %]

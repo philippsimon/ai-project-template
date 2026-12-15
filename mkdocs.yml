@@ -1,0 +1,38 @@
+site_name: AI Project Template
+site_description: Copier template for AI-assisted projects on GitHub - frontend, backend and scripts variants.
+site_url: https://philippsimon.github.io/ai-project-template/
+repo_url: https://github.com/philippsimon/ai-project-template
+edit_uri: edit/main/docs/
+
+theme:
+  features:
+    - navigation.instant
+    - navigation.sections
+    - content.code.copy
+    - content.action.edit
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Project types: variants.md
+  - GitHub setup: github.md
+  - AI agents & LLM features: ai.md
+  - Inspiration & research: inspiration.md
+  - Decisions:
+      - decisions/index.md
+      - decisions/0001-copier.md
+      - decisions/0002-agents-md-single-source.md
+      - decisions/0003-make-and-mise.md
+      - decisions/0004-zensical-docs.md
+      - decisions/0005-github-native-tooling.md
+  - Roadmap: roadmap.md

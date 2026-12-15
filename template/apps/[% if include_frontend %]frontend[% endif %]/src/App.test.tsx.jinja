@@ -1,0 +1,55 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App } from "./App";
+[% if include_backend %]
+function mockFetch(response: Response) {
+  const fn = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", fn);
+  return fn;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("App", () => {
+  it("shows the reply from the backend", async () => {
+    const fetchMock = mockFetch(Response.json({ reply: "echo: hi" }));
+    render(<App />);
+
+    await userEvent.type(screen.getByLabelText("Message"), "hi");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByTestId("reply")).toHaveTextContent("echo: hi");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/chat",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("shows an error when the request fails", async () => {
+    mockFetch(new Response(null, { status: 502 }));
+    render(<App />);
+
+    await userEvent.type(screen.getByLabelText("Message"), "hi");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Request failed (502)");
+  });
+
+  it("ignores empty input", async () => {
+    const fetchMock = mockFetch(Response.json({ reply: "x" }));
+    render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+[% else %]
+describe("App", () => {
+  it("counts clicks", async () => {
+    render(<App />);
+    await userEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("button")).toHaveTextContent("Clicked 1 times");
+  });
+});
+[% endif %]

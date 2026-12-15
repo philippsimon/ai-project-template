@@ -1,0 +1,15 @@
+import { expect, test } from "@playwright/test";
+
+test("home page renders", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("[[ project_name ]]");
+});
+[% if include_backend %]
+test("chat round-trip with a mocked backend", async ({ page }) => {
+  await page.route("**/api/chat", (route) => route.fulfill({ json: { reply: "echo: hello" } }));
+  await page.goto("/");
+  await page.getByLabel("Message").fill("hello");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("reply")).toHaveText("echo: hello");
+});
+[% endif %]

@@ -1,0 +1,25 @@
+name: Add to project
+
+# Adds new issues and PRs to the GitHub Project in the repository variable PROJECT_URL.
+# Needs a secret ADD_TO_PROJECT_PAT (classic PAT with `project` + `repo`, or fine-grained with
+# Projects read/write), because GITHUB_TOKEN cannot access user/org projects.
+# Alternative without a token: enable the project's built-in "Auto-add to project" workflow.
+
+on:
+  issues:
+    types: [opened, reopened, transferred]
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    if: vars.PROJECT_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
+        with:
+          project-url: ${{ vars.PROJECT_URL }}
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}

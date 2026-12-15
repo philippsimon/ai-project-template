@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "github.vscode-github-actions",
+    "github.vscode-pull-request-github",
+    "anthropic.claude-code",
+    "redhat.vscode-yaml"[% if include_python %],
+    "ms-python.python",
+    "charliermarsh.ruff"[% endif %][% if include_frontend %],
+    "biomejs.biome",
+    "vitest.explorer",
+    "ms-playwright.playwright"[% endif %]
+  ]
+}

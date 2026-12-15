@@ -1,0 +1,40 @@
+# [[ project_name ]]
+
+[[ description ]]
+
+[![CI](https://github.com/[[ github_owner ]]/[[ project_slug ]]/actions/workflows/ci.yml/badge.svg)](https://github.com/[[ github_owner ]]/[[ project_slug ]]/actions/workflows/ci.yml)
+[![Docs](https://github.com/[[ github_owner ]]/[[ project_slug ]]/actions/workflows/docs.yml/badge.svg)](https://[[ github_owner ]].github.io/[[ project_slug ]]/)
+
+## Quick start
+
+```bash
+make setup   # install dependencies and git hooks
+make check   # lint, type-check, test
+make dev     # run locally
+```
+
+Copy `.env.example` to `.env` and fill in the values you need.
+
+## What's inside
+
+| Part | Stack |
+| --- | --- |
+[% if include_frontend %]| `apps/frontend` | React, Vite, TypeScript, Biome, Vitest, Playwright |
+[% endif %][% if include_backend %]| `apps/backend` | Python [[ python_version ]], FastAPI, uv, Ruff, mypy, pytest |
+[% endif %][% if include_scripts %]| `scripts` | Python scripts with inline dependencies (PEP 723), uv |
+[% endif %]| `docs` | Zensical docs site on GitHub Pages, ADRs, specs |
+| `.github` | CI, CodeQL, Dependabot, release-please, issue forms, project automation |
+| AI agents | `AGENTS.md`, Claude Code skills and subagents[% if include_claude_action %], Claude Code Action[% endif %][% if include_copilot_setup %], Copilot coding agent setup[% endif %] |
+
+## Documentation
+
+Full documentation: <https://[[ github_owner ]].github.io/[[ project_slug ]]/>
+
+- [Contributing](CONTRIBUTING.md)
+- [Architecture decisions](docs/adr/)
+- [Security policy](SECURITY.md)
+
+---
+
+Generated from [ai-project-template](https://github.com/philippsimon/ai-project-template).
+Pull in template updates with `uvx copier update`.

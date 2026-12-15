@@ -1,0 +1,41 @@
+# Documentation site, built with Zensical (reads mkdocs.yml) and published to GitHub Pages.
+# Preview: make docs
+site_name: [[ project_name ]]
+site_description: [[ description ]]
+site_url: https://[[ github_owner ]].github.io/[[ project_slug ]]/
+repo_url: https://github.com/[[ github_owner ]]/[[ project_slug ]]
+edit_uri: edit/main/docs/
+
+theme:
+  features:
+    - navigation.instant
+    - navigation.sections
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Development: development.md
+  - Working with AI agents: ai-agents.md
+  - Decisions:
+      - adr/index.md
+      - adr/0001-record-architecture-decisions.md
+  - Specs: specs/index.md

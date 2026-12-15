@@ -1,0 +1,39 @@
+# Development
+
+## Setup
+
+```bash
+make setup      # dependencies + git hooks
+cp .env.example .env
+make dev
+```
+
+Alternatively open the repository in a **devcontainer** or **GitHub Codespace**, or run `mise install`
+to get the exact tool versions from `mise.toml`.
+
+## Everyday commands
+
+Run `make help` for the full list. CI runs the same targets, so a green `make check` locally means a green PR.
+
+## Planning and workflow on GitHub
+
+| GitHub feature | How we use it |
+| --- | --- |
+| **Issues** (forms: bug / feature / task) | Every piece of work starts as an issue |
+| **Projects** | Board + roadmap; new issues/PRs are added automatically; fields *Priority*, *Size*, *Target date* |
+| **Discussions** | Questions and ideas that are not (yet) work items |
+| **Pull requests** | Required for `main` (ruleset); squash-merge; title = Conventional Commit |
+| **Actions** | CI, CodeQL, dependency review, docs, releases[% if include_claude_action %], `@claude`[% endif %] |
+| **Pages** | This documentation site, deployed from `main` |
+| **Releases** | release-please opens a release PR; merging it tags a version and updates `CHANGELOG.md` |
+| **Dependabot** | Weekly grouped updates, incl. pinned action SHAs |
+| **Security** | Secret scanning + push protection, private vulnerability reporting, CodeQL |
+
+## Releases
+
+Conventional Commits on `main` drive versioning: `fix:` = patch, `feat:` = minor, `feat!:` / `BREAKING CHANGE:` = major.
+
+## Template updates
+
+This project was generated from [ai-project-template](https://github.com/philippsimon/ai-project-template).
+Run `uvx copier update` to merge in improvements from newer template versions; answers are stored in `.copier-answers.yml`.

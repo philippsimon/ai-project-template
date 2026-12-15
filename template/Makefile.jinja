@@ -1,0 +1,93 @@
+# Single entry point for local development AND CI - the workflows call these targets,
+# so "works on my machine" and "works in CI" mean the same thing.
+# Run `make help` for an overview.
+
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+[% if include_backend %]
+BACKEND := apps/backend[% endif %][% if include_frontend %]
+FRONTEND := apps/frontend[% endif %][% if include_scripts %]
+SCRIPTS := scripts[% endif %]
+
+.PHONY: help
+help: ## Show this help
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+.PHONY: setup
+setup: ## Install dependencies, create lockfiles, install git hooks
+[% if include_backend %]	cd $(BACKEND) && uv sync
+[% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv sync
+[% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm install
+[% endif %]	uvx prek install --install-hooks --hook-type pre-commit --hook-type commit-msg || echo "prek not available - skipping git hooks"
+
+.PHONY: ci-install
+ci-install: ## Install dependencies strictly from lockfiles (CI)
+[% if include_backend %]	cd $(BACKEND) && uv sync --locked
+[% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv sync --locked
+[% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm install --frozen-lockfile
+[% endif %]	@true
+
+.PHONY: lint
+lint: ## Lint all code
+[% if include_backend %]	cd $(BACKEND) && uv run ruff check . && uv run ruff format --check .
+[% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv run ruff check . && uv run ruff format --check .
+[% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm run lint
+[% endif %]	@true
+
+.PHONY: format
+format: ## Auto-format all code
+[% if include_backend %]	cd $(BACKEND) && uv run ruff check --fix . && uv run ruff format .
+[% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv run ruff check --fix . && uv run ruff format .
+[% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm run format
+[% endif %]	@true
+
+.PHONY: typecheck
+typecheck: ## Static type checks
+[% if include_backend %]	cd $(BACKEND) && uv run mypy
+[% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv run mypy
+[% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm run typecheck
+[% endif %]	@true
+
+.PHONY: test
+test: ## Run unit tests with coverage
+[% if include_backend %]	cd $(BACKEND) && uv run pytest
+[% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv run pytest
+[% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm run test
+[% endif %]	@true
+
+.PHONY: check
+check: lint typecheck test ## Everything CI runs on a pull request
+[% if include_frontend %]
+.PHONY: e2e
+e2e: ## Browser end-to-end tests (Playwright)
+	cd $(FRONTEND) && pnpm exec playwright install --with-deps chromium && pnpm run e2e
+
+.PHONY: build
+build: ## Production build of the frontend
+	cd $(FRONTEND) && pnpm run build
+[% endif %][% if use_llm %]
+.PHONY: eval
+eval: ## Run LLM evals against the real model (costs tokens; needs credentials)
+[% if include_backend %]	cd $(BACKEND) && RUN_EVALS=1 uv run pytest -m eval -o addopts="" evals
+[% endif %][% if include_scripts and not include_backend %]	cd $(SCRIPTS) && RUN_EVALS=1 uv run pytest -m eval -o addopts=""
+[% endif %][% endif %]
+.PHONY: dev
+dev: ## Run the app locally[% if include_backend and include_frontend %] (backend on :8000, frontend on :5173)[% endif %]
+[% if include_backend and include_frontend %]	(cd $(BACKEND) && uv run uvicorn api.main:app --reload --port 8000) & \
+	(cd $(FRONTEND) && pnpm run dev) ; wait
+[% elif include_backend %]	cd $(BACKEND) && uv run uvicorn api.main:app --reload --port 8000
+[% elif include_frontend %]	cd $(FRONTEND) && pnpm run dev
+[% else %]	cd $(SCRIPTS) && uv run python summarize.py --help
+[% endif %]
+.PHONY: docs
+docs: ## Serve the documentation site locally
+	uvx zensical serve
+
+.PHONY: docs-build
+docs-build: ## Build the documentation site (strict)
+	uvx zensical build --clean
+
+.PHONY: hooks
+hooks: ## Run all git hooks against all files
+	uvx prek run --all-files
