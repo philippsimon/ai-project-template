@@ -1,4 +1,5 @@
-default_install_hook_types: [pre-commit, commit-msg]
+default_install_hook_types: [pre-commit, commit-msg, prepare-commit-msg, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -26,6 +27,23 @@ repos:
     hooks:
       - id: conventional-pre-commit
         stages: [commit-msg]
+
+  # Issue traceability (see .github/scripts/traceability.sh): branch names and commit trailers.
+  - repo: local
+    hooks:
+      - id: branch-name
+        name: branch name references an issue
+        language: system
+        entry: .github/scripts/traceability.sh check-branch
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+      - id: issue-trailer
+        name: add Refs trailer for the branch's issue
+        language: system
+        entry: .github/scripts/traceability.sh commit-msg
+        stages: [prepare-commit-msg]
+        always_run: true
 
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12

@@ -34,12 +34,15 @@ Always use the Makefile targets - CI runs exactly the same ones.
 
 ## Workflow
 
-1. Work on a branch, never directly on `main` (`main` is protected; changes land via pull request).
+1. Every change belongs to a GitHub issue. Work on a branch named `<type>/<issue>-<short-description>`
+   (e.g. `feat/42-pdf-export`), created with `make branch ISSUE=42`; never commit to `main`. If there is no
+   issue yet, ask for one (or create it with `gh issue create` when allowed) before starting.
 2. For non-trivial features, write or update a spec in `docs/specs/` first (use the `new-feature` skill).
 3. Write or update tests **before** the implementation; show the failing test, then make it pass.
 4. Run `make check` before declaring work done. Judge success by exit codes, not by reading output.
 5. Coverage must not drop. Do not delete or weaken tests to make them pass.
 6. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` ...) - release-please builds the changelog from them.
+   The git hook adds a `Refs: #<issue>` trailer; keep it. Open the PR with `make pr`; its description must contain `Closes #<issue>`.
 7. Significant design decisions get an ADR in `docs/adr/` (use the `adr` skill).
 
 ## Conventions
@@ -54,4 +57,4 @@ Always use the Makefile targets - CI runs exactly the same ones.
 
 - **Always:** run `make check` before finishing; keep docs and this file in sync with behavior changes.
 - **Ask first:** adding a new dependency or service; changing CI workflows, branch rules or the public API; anything that costs money (eval runs, cloud resources).
-- **Never:** commit secrets or `.env` files; read `.env*` files; push to `main`; disable linters, type checks or tests to get green; force-push shared branches.
+- **Never:** remove issue references from commits or PRs; commit secrets or `.env` files; read `.env*` files; push to `main`; disable linters, type checks or tests to get green; force-push shared branches.

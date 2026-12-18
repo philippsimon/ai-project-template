@@ -1,0 +1,1 @@
+../../template/.github/scripts/traceability.sh

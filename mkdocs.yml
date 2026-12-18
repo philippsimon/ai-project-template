@@ -35,4 +35,5 @@ nav:
       - decisions/0003-make-and-mise.md
       - decisions/0004-zensical-docs.md
       - decisions/0005-github-native-tooling.md
+      - decisions/0006-issue-traceability.md
   - Roadmap: roadmap.md

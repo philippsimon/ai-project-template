@@ -19,7 +19,7 @@ setup: ## Install dependencies, create lockfiles, install git hooks
 [% if include_backend %]	cd $(BACKEND) && uv sync
 [% endif %][% if include_scripts %]	cd $(SCRIPTS) && uv sync
 [% endif %][% if include_frontend %]	cd $(FRONTEND) && pnpm install
-[% endif %]	uvx prek install --install-hooks --hook-type pre-commit --hook-type commit-msg || echo "prek not available - skipping git hooks"
+[% endif %]	uvx prek install --install-hooks || echo "prek not available - skipping git hooks"
 
 .PHONY: ci-install
 ci-install: ## Install dependencies strictly from lockfiles (CI)
@@ -87,6 +87,14 @@ docs: ## Serve the documentation site locally
 .PHONY: docs-build
 docs-build: ## Build the documentation site (strict)
 	uvx zensical build --clean
+
+.PHONY: branch
+branch: ## Start work on an issue: make branch ISSUE=42 [TYPE=fix] [NAME=short-description]
+	@.github/scripts/traceability.sh branch "$(ISSUE)" "$(TYPE)" "$(NAME)"
+
+.PHONY: pr
+pr: ## Push the current branch and open a pull request that closes its issue
+	@.github/scripts/traceability.sh pr
 
 .PHONY: hooks
 hooks: ## Run all git hooks against all files

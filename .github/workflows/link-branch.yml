@@ -1,0 +1,29 @@
+name: Link branch to issue
+
+# Branches created with `make branch` (gh issue develop) are linked under the issue's "Development" section.
+# For branches created any other way, this posts a link to the branch on the issue named in the branch.
+on:
+  create:
+
+permissions: {}
+
+jobs:
+  link:
+    name: Link branch to issue
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: | # the root script is a symlink into template/
+            .github/scripts
+            template/.github/scripts
+      - run: .github/scripts/traceability.sh link-branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
