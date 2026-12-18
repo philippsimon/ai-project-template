@@ -39,7 +39,8 @@ gh repo edit "$FULL" \
   --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false \
   --delete-branch-on-merge --enable-auto-merge \
   --add-topic ai --add-topic template-generated || warn "some settings could not be applied"
-# Squash commits use the PR title (which must be a Conventional Commit) as the message.
+# Squash commits use the PR title (a Conventional Commit) and the PR body, which carries "Closes #<issue>",
+# so every commit on main links back to its pull request and issue.
 gh api -X PATCH "repos/$FULL" -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY >/dev/null || true
 
 # release-please opens release PRs with GITHUB_TOKEN, which needs this repository setting.
@@ -103,7 +104,7 @@ else
       "allowed_merge_methods": ["squash"]}},
     {"type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": false,
-      "required_status_checks": [{"context": "CI OK"}]}}
+      "required_status_checks": [{"context": "CI OK"}, {"context": "Traceability"}]}}
   ],
   "bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]
 }

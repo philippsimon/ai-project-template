@@ -15,8 +15,12 @@ Or open the repository in a devcontainer / GitHub Codespace - everything is prei
 
 - **Planning** happens in the GitHub Project linked to this repository. Every piece of work is an issue
   (use the issue forms); new issues are added to the project automatically.
-- **Branches:** `feat/<issue>-short-name`, `fix/<issue>-short-name`. `main` is protected.
-- **Pull requests:** small and focused, linked to an issue (`Closes #123`), green CI required.
+- **Branches:** `<type>/<issue>-<short-description>`, e.g. `feat/42-pdf-export` (lowercase, digits, hyphens).
+  Start with `make branch ISSUE=42` - it names the branch from the issue and links it to the issue on GitHub.
+  `main` is protected.
+- **Commits** get a `Refs: #<issue>` trailer automatically (git hook), so they show up on the issue.
+- **Pull requests:** small and focused, opened with `make pr`. The description must reference the issue
+  (`Closes #42`, or `Refs #42` for partial work) - the required `Traceability` check verifies it. Green CI required.
   Squash-merge; the PR title becomes the commit message, so it must be a Conventional Commit.
 - **Releases:** release-please opens a release PR from the Conventional Commits on `main`;
   merging it tags the release and updates `CHANGELOG.md`.

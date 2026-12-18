@@ -1,6 +1,8 @@
+Closes #<!-- issue number; use "Refs #…" instead if this PR does not finish the issue -->
+
 ## What & why
 
-<!-- What does this change and why? Link the issue: Closes #123 -->
+<!-- What does this change and why? -->
 
 ## How was it tested?
 

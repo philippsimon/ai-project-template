@@ -28,6 +28,8 @@ CI runs the same matrix (`.github/workflows/ci.yml`). Add a matrix entry for new
 
 ## Conventions
 
+- Every change has an issue: branch `<type>/<issue>-<short-description>`, PR description `Closes #<issue>`
+  (enforced by `.github/workflows/traceability.yml`; the script lives in `template/.github/scripts/` and is symlinked).
 - Conventional Commits; release-please creates releases. Tags are what `copier update` uses, so every user-visible change must land via a release.
 - Pin GitHub Actions to full commit SHAs with a `# vX.Y.Z` comment.
 - Record design decisions as ADRs in `docs/decisions/`.
