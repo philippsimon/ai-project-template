@@ -1,6 +1,6 @@
 # Roadmap
 
-Planning happens in the [GitHub Project](https://github.com/users/philippsimon/projects) linked to this repository.
+Planning happens in the [GitHub Project](https://github.com/users/philippsimon/projects/2) linked to this repository.
 Open an issue to propose something.
 
 Ideas under consideration:

@@ -10,7 +10,7 @@ security features wired up from day one.
 [![Docs](https://github.com/philippsimon/ai-project-template/actions/workflows/docs.yml/badge.svg)](https://philippsimon.github.io/ai-project-template/)
 
 **Documentation:** <https://philippsimon.github.io/ai-project-template/> &nbsp;·&nbsp;
-**Roadmap:** [GitHub Project](https://github.com/users/philippsimon/projects)
+**Roadmap:** [GitHub Project](https://github.com/users/philippsimon/projects/2)
 
 ## Quick start
 

@@ -18,8 +18,13 @@ jobs:
   add:
     if: vars.PROJECT_URL != ''
     runs-on: ubuntu-latest
+    env:
+      HAS_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT != '' }}
     steps:
-      - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::ADD_TO_PROJECT_PAT not set - skipping (use the project's built-in auto-add workflow instead)"
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
         with:
           project-url: ${{ vars.PROJECT_URL }}
           github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
